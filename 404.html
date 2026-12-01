@@ -63,10 +63,16 @@
 
 <script>
   // Where "contact the keeper" goes. A public GitHub question form.
-  const ASK_URL = "https://github.com/grund-digital-archive/grund-digital-archive.github.io/issues/new";
+  const ASK_URL = "https://github.com/petermgrund/grund-digital-archive.github.io/issues/new";
   // The family's own archive, for family members who can sign in. Set to "" to
   // remove the "Family access" box (for example once petermgrund.com is gone).
   const FAMILY_ARCHIVE = "https://gda.petermgrund.com/media/";
+  // The archive's own link resolver, for family members who can sign in. An
+  // address ending in ?to=origin is passed on to it, and it opens the object where
+  // it is kept. Set to "" to turn this off: such addresses then behave like any
+  // other code.
+  const RESOLVER = "";
+  const RESOLVER_WORDS = ["origin", "backup"];
   const FORWARD_KEY = "gda-open-in-family-archive";
 
   // BEGIN classify (tested by tests/classify.test.mjs; keep in step with GDA Identifiers v3)
@@ -104,6 +110,16 @@
   }
   // END classify
 
+  // BEGIN onward (tested by tests/onward.test.mjs)
+  // Where an address such as /XFETYZ?to=origin is passed on to, or null to show this page.
+  function onward(resolver, words, code, search) {
+    const params = new URLSearchParams(search);
+    const to = params.get("to");
+    if (!resolver || !to || params.has("stay") || !words.includes(to)) return null;
+    return resolver.replace(/\/+$/, "") + "/" + to + "/" + code;
+  }
+  // END onward
+
   function show(id) { document.getElementById(id).hidden = false; }
   function text(id, value) { document.getElementById(id).textContent = value; }
 
@@ -118,7 +134,10 @@
 
   if (result.kind === "object") {
     const code = result.value;
-    if (FAMILY_ARCHIVE && !stay && readForward()) {
+    const next = onward(RESOLVER, RESOLVER_WORDS, code, location.search);
+    if (next) {
+      location.replace(next);
+    } else if (FAMILY_ARCHIVE && !stay && readForward()) {
       location.replace(FAMILY_ARCHIVE + code);
     } else {
       history.replaceState(null, "", "/" + code + location.search);
